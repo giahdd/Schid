@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Расписание</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #000000;
+    color: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    width: 100%;
+    min-height: 100vh;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+
+  .widget {
+    position: relative;
+    width: 100%;
+    max-width: 920px;
+    background: #050505;
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    border-radius: 34px;
+    padding: clamp(16px, 3vw, 28px);
+    display: flex;
+    gap: clamp(14px, 2.5vw, 24px);
+    align-items: stretch;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.9);
+  }
+
+  .left-col {
+    flex: 1.12;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+  }
+
+  .label {
+    font-size: clamp(11px, 1.4vw, 14px);
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.62);
+    margin-bottom: clamp(10px, 1.6vw, 16px);
+  }
+
+  .current-head {
+    display: flex;
+    align-items: center;
+    gap: clamp(12px, 1.8vw, 18px);
+    margin-bottom: clamp(12px, 2vw, 20px);
+  }
+
+  .icon-box {
+    width: clamp(44px, 5.2vw, 60px);
+    height: clamp(44px, 5.2vw, 60px);
+    border-radius: clamp(12px, 1.5vw, 16px);
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(22px, 2.8vw, 32px);
+    flex-shrink: 0;
+  }
+
+  .current-subject {
+    font-size: clamp(20px, 3vw, 32px);
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.15;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .time-range {
+    font-size: clamp(28px, 4.8vw, 48px);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+    letter-spacing: -0.5px;
+    line-height: 1.05;
+    margin-bottom: clamp(6px, 1vw, 12px);
+  }
+
+  .countdown {
+    font-size: clamp(15px, 2.1vw, 22px);
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.86);
+    font-variant-numeric: tabular-nums;
+    margin-bottom: clamp(12px, 1.8vw, 18px);
+  }
+
+  .next-pill {
+    background: rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: clamp(8px, 1.1vw, 12px) clamp(12px, 1.6vw, 16px);
+    font-size: clamp(13px, 1.6vw, 17px);
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .next-pill span { color: rgba(255, 255, 255, 0.85); }
+
+  .right-col {
+    flex: 0.88;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1.5px solid rgba(255, 255, 255, 0.18);
+    border-radius: 26px;
+    padding: clamp(14px, 2vw, 22px);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .right-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: clamp(10px, 1.6vw, 16px);
+  }
+  .right-header .label {
+    margin-bottom: 0;
+  }
+
+  /* Таймер до звонка в правом верхнем углу */
+  .corner-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff;
+    color: #000000;
+    font-weight: 800;
+    font-size: clamp(12px, 1.35vw, 15px);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    box-shadow: 0 0 18px rgba(255, 255, 255, 0.25);
+  }
+  .corner-timer.idle {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    box-shadow: none;
+  }
+
+  .upcoming-list {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(10px, 1.5vw, 16px);
+    overflow: hidden;
+  }
+
+  .upcoming-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .upcoming-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: clamp(15px, 2vw, 22px);
+    font-weight: 700;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .upcoming-meta {
+    font-size: clamp(12px, 1.5vw, 16px);
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.6);
+    font-variant-numeric: tabular-nums;
+    padding-left: 28px;
+  }
+
+  @media (max-width: 560px) {
+    .widget { flex-direction: column; border-radius: 26px; }
+    .right-col { border-radius: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="widget">
+  <div class="left-col">
+    <div>
+      <div class="label" id="nowLabel">СЕЙЧАС</div>
+      <div class="current-head">
+        <div class="icon-box" id="nowIcon">📖</div>
+        <div class="current-subject" id="nowSubject">—</div>
+      </div>
+      <div class="time-range" id="nowTime">--:-- – --:--</div>
+      <div class="countdown" id="nowCountdown">—</div>
+    </div>
+    <div class="next-pill" id="nextPill">Следующий: —</div>
+  </div>
+
+  <div class="right-col">
+    <div class="right-header">
+      <div class="label">ДАЛЬШЕ</div>
+      <div class="corner-timer" id="cornerTimer">🔔 --:--</div>
+    </div>
+    <div class="upcoming-list" id="upcomingList"></div>
+  </div>
+</div>
+
+<script>
+// ==== РАСПИСАНИЕ (звонки по скриншоту: 40 мин урок) ====
+// 1: 08:00–08:40 | 2: 08:50–09:30 | 3: 09:50–10:30 | 4: 10:50–11:30
+// 5: 11:45–12:25 | 6: 12:35–13:15 | 7: 13:30–14:10 | 8: 14:20–15:00
+const schedule = {
+  "Понедельник": [
+    ["08:00", "08:40", "Разговоры о важном", "🇷🇺"],
+    ["08:50", "09:30", "Музыка", "🎵"],
+    ["09:50", "10:30", "ОБЖ", "🛟"],
+    ["10:50", "11:30", "География", "🌍"],
+    ["11:45", "12:25", "Физра", "🏃"],
+    ["12:35", "13:15", "Алгебра", "➗"],
+    ["13:30", "14:10", "Литра", "📖"]
+  ],
+  "Вторник": [
+    ["08:00", "08:40", "Геометрия", "📐"],
+    ["08:50", "09:30", "Химия", "🧪"],
+    ["09:50", "10:30", "Русский", "📖"],
+    ["10:50", "11:30", "Труд", "🔨"],
+    ["11:45", "12:25", "Информатика", "💻"],
+    ["12:35", "13:15", "Биология", "🧬"],
+    ["13:30", "14:10", "Английский", "🇬🇧"],
+    ["14:20", "15:00", "Читательская грамотность", "📚"]
+  ],
+  "Среда": [
+    ["08:00", "08:40", "Алгебра", "➗"],
+    ["08:50", "09:30", "Физра", "🏃"],
+    ["09:50", "10:30", "География", "🌍"],
+    ["10:50", "11:30", "История", "🏛️"],
+    ["11:45", "12:25", "Английский", "🇬🇧"],
+    ["12:35", "13:15", "Литра", "📖"],
+    ["13:30", "14:10", "История", "🏛️"]
+  ],
+  "Четверг": [
+    ["08:00", "08:40", "Мои горизонты", "🧭"],
+    ["08:50", "09:30", "Геометрия", "📐"],
+    ["09:50", "10:30", "Физика", "⚛️"],
+    ["10:50", "11:30", "Химия", "🧪"],
+    ["11:45", "12:25", "Биология", "🧬"],
+    ["12:35", "13:15", "Русский", "📖"],
+    ["13:30", "14:10", "Вероятность и статистика", "📊"],
+    ["14:20", "15:00", "Физра", "🏃"]
+  ],
+  "Пятница": [
+    // 1 и 2 уроков нет — сразу с 3-го (09:50–10:30)
+    ["09:50", "10:30", "Алгебра", "➗"],
+    ["10:50", "11:30", "Английский", "🇬🇧"],
+    ["11:45", "12:25", "История", "🏛️"],
+    ["12:35", "13:15", "Русский", "📖"],
+    ["13:30", "14:10", "Физика", "⚛️"]
+  ],
+  "Суббота": [],
+  "Воскресенье": []
+};
+// ====================
+
+const dayNames = ["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
+const dayShort = ["вс","пн","вт","ср","чт","пт","сб"];
+
+function makeDate(dayOffset, timeStr) {
+  const [h, m] = timeStr.split(":").map(Number);
+  const d = new Date();
+  d.setDate(d.getDate() + dayOffset);
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+
+function formatCountdown(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  const pad = n => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+
+function formatWhen(lessonDate, now) {
+  const timeStr = lessonDate.toTimeString().slice(0,5);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const target = new Date(lessonDate.getFullYear(), lessonDate.getMonth(), lessonDate.getDate());
+  const diffDays = Math.round((target - today) / 86400000);
+
+  if (diffDays === 0) return timeStr;
+  if (diffDays === 1) return `завтра ${timeStr}`;
+  return `${dayShort[lessonDate.getDay()]} ${timeStr}`;
+}
+
+function buildTimeline(now) {
+  const list = [];
+  for (let offset = 0; offset <= 8; offset++) {
+    const probe = new Date(now);
+    probe.setDate(now.getDate() + offset);
+    const dayName = dayNames[probe.getDay()];
+    const lessons = schedule[dayName] || [];
+    lessons.forEach(([startStr, endStr, subject, icon]) => {
+      list.push({
+        start: makeDate(offset, startStr),
+        end: makeDate(offset, endStr),
+        startStr,
+        endStr,
+        subject,
+        icon
+      });
+    });
+  }
+  return list;
+}
+
+const elNowLabel = document.getElementById("nowLabel");
+const elNowIcon = document.getElementById("nowIcon");
+const elNowSubject = document.getElementById("nowSubject");
+const elNowTime = document.getElementById("nowTime");
+const elNowCountdown = document.getElementById("nowCountdown");
+const elNextPill = document.getElementById("nextPill");
+const elUpcoming = document.getElementById("upcomingList");
+const elCornerTimer = document.getElementById("cornerTimer");
+
+function render() {
+  const now = new Date();
+  const timeline = buildTimeline(now);
+
+  const current = timeline.find(l => now >= l.start && now < l.end);
+  const future = timeline.filter(l => l.start > now);
+
+  let primary = null;
+  let upcomingAfterPrimary = [];
+
+  if (current) {
+    elNowLabel.textContent = "СЕЙЧАС";
+    primary = current;
+    elNowCountdown.textContent = `До конца ${formatCountdown(current.end - now)}`;
+
+    // Таймер до звонка в правом верхнем углу
+    elCornerTimer.classList.remove("idle");
+    elCornerTimer.textContent = `🔔 До звонка ${formatCountdown(current.end - now)}`;
+
+    upcomingAfterPrimary = future;
+  } else if (future.length > 0) {
+    elNowLabel.textContent = "СКОРО";
+    primary = future[0];
+    elNowCountdown.textContent = `До начала ${formatCountdown(primary.start - now)}`;
+
+    // На перемене / до уроков показываем время до начала (звонка на урок)
+    elCornerTimer.classList.remove("idle");
+    elCornerTimer.textContent = `⏳ До урока ${formatCountdown(primary.start - now)}`;
+
+    upcomingAfterPrimary = future.slice(1);
+  } else {
+    elNowLabel.textContent = "СВОБОДНО";
+    elNowIcon.textContent = "🎉";
+    elNowSubject.textContent = "Уроков нет";
+    elNowTime.textContent = "--:-- – --:--";
+    elNowCountdown.textContent = "Отдыхай";
+    elNextPill.textContent = "Следующий: нет";
+    elCornerTimer.classList.add("idle");
+    elCornerTimer.textContent = "🎉 Свободно";
+    elUpcoming.innerHTML = `<div class="upcoming-item"><div class="upcoming-meta">На ближайшие дни уроков нет</div></div>`;
+    return;
+  }
+
+  elNowIcon.textContent = primary.icon || "📘";
+  elNowSubject.textContent = primary.subject;
+  elNowTime.textContent = `${primary.startStr} – ${primary.endStr}`;
+
+  if (upcomingAfterPrimary.length > 0) {
+    const nextL = upcomingAfterPrimary[0];
+    elNextPill.innerHTML = `<span>Следующий:</span> ${nextL.icon} ${nextL.subject} · ${nextL.startStr}`;
+  } else {
+    elNextPill.textContent = "Следующий: на сегодня всё";
+  }
+
+  const displayUpcoming = upcomingAfterPrimary.slice(0, 4);
+  elUpcoming.innerHTML = "";
+
+  if (displayUpcoming.length === 0) {
+    elUpcoming.innerHTML = `<div class="upcoming-item"><div class="upcoming-meta">Больше уроков нет</div></div>`;
+  } else {
+    displayUpcoming.forEach(l => {
+      const item = document.createElement("div");
+      item.className = "upcoming-item";
+
+      const title = document.createElement("div");
+      title.className = "upcoming-title";
+      title.innerHTML = `<span>${l.icon}</span><span>${l.subject}</span>`;
+
+      const meta = document.createElement("div");
+      meta.className = "upcoming-meta";
+      meta.textContent = formatWhen(l.start, now);
+
+      item.appendChild(title);
+      item.appendChild(meta);
+      elUpcoming.appendChild(item);
+    });
+  }
+}
+
+render();
+setInterval(render, 1000);
+</script>
+</body>
+</html>
